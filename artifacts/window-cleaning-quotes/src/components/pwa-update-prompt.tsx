@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
+import { Clock, RefreshCw } from 'lucide-react';
 
 export function PwaUpdatePrompt() {
   const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
@@ -94,6 +95,7 @@ export function PwaUpdatePrompt() {
       </div>
       <div className="pwa-update-actions">
         <button type="button" onClick={applyUpdate} disabled={isApplying}>
+          <RefreshCw size={18} aria-hidden="true" />
           {isApplying ? 'Updating…' : 'Update now'}
         </button>
         <button
@@ -102,6 +104,7 @@ export function PwaUpdatePrompt() {
           onClick={() => setIsDismissed(true)}
           disabled={isApplying}
         >
+          <Clock size={18} aria-hidden="true" />
           Later
         </button>
       </div>

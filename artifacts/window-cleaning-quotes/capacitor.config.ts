@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.clearpane.fieldquotekit',
-  appName: 'Clearpane Field Quote Kit',
+  appName: 'CleanerPane Quoting',
   webDir: 'dist/public',
 };
 

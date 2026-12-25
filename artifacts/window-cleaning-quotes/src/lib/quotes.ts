@@ -138,6 +138,13 @@ function formatQuoteDate(value: string): string {
   }).format(new Date(value));
 }
 
+export const DEFAULT_BRAND_NAME = 'CleanerPane Quoting';
+
+/** Heading for customer-facing output: the user's business name, else the app name. */
+export function quoteHeading(details: BusinessContactDetails): string {
+  return details.businessName.trim() || DEFAULT_BRAND_NAME;
+}
+
 function quotePriceListName(quote: SavedQuote): string {
   return quote.priceListName?.trim() || 'Saved prices from older quote';
 }
@@ -182,7 +189,7 @@ export function formatQuoteSummary(
   const contactLines = contactDetailsLines(contactDetails);
 
   return [
-    'CLEARPANE',
+    quoteHeading(contactDetails),
     'WINDOW CLEANING QUOTE',
     ...(contactLines.length > 0 ? ['', ...contactLines] : []),
     '',
@@ -197,9 +204,15 @@ export function formatQuoteSummary(
   ].join('\n');
 }
 
+export type QuotePrintOptions = {
+  /** @font-face rules that embed IBM Plex. Without them the quote prints in the system sans-serif. */
+  fontFaceCss?: string;
+};
+
 export function buildQuotePrintHtml(
   quote: SavedQuote,
   contactDetails: BusinessContactDetails = loadBusinessContactDetails(),
+  options: QuotePrintOptions = {},
 ): string {
   const address = quote.address.trim() || 'No address';
   const contactLines = contactDetailsLines(contactDetails);
@@ -218,62 +231,92 @@ export function buildQuotePrintHtml(
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Window cleaning quote — ${escapeHtml(address)}</title>
     <style>
-      @page { size: A4; margin: 20mm; }
+      ${options.fontFaceCss ?? ''}
+      @page { size: A4; margin: 16mm; }
       * { box-sizing: border-box; }
       body {
         margin: 0;
-        color: #1d343b;
-        font-family: Arial, Helvetica, sans-serif;
-        font-size: 12pt;
+        color: #0f1b26;
+        font-family: 'IBM Plex Sans', Arial, Helvetica, sans-serif;
+        font-size: 10.5pt;
+        font-weight: 400;
         line-height: 1.5;
       }
       main { max-width: 760px; margin: 0 auto; }
-      .brand {
-        color: #17636d;
-        font-size: 11pt;
-        font-weight: 700;
-        letter-spacing: .12em;
+      .bar {
+        padding: 12px 16px;
+        background: #0f1b26;
+        color: #eaf0f5;
+        font-size: 15pt;
+        font-weight: 500;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
       }
-      h1 { margin: 8px 0 24px; font-size: 28pt; line-height: 1.1; }
+      h1 {
+        margin: 24px 0 16px;
+        color: #0a141c;
+        font-size: 20pt;
+        font-weight: 500;
+        line-height: 1.2;
+      }
       .details {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 18px 28px;
-        margin-bottom: 28px;
-        padding: 18px;
-        border: 1px solid #d8e2e3;
-        border-radius: 10px;
+        gap: 14px 24px;
+        margin-bottom: 24px;
+        padding: 14px 16px;
+        border: 1px solid #c3cdd6;
       }
       .detail-label {
-        margin: 0 0 4px;
-        color: #5c7379;
+        margin: 0 0 2px;
+        color: #4a5967;
         font-size: 9pt;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: .06em;
+        font-weight: 500;
       }
-      .detail-value { margin: 0; font-weight: 700; white-space: pre-line; }
+      .detail-value { margin: 0; font-weight: 500; white-space: pre-line; overflow-wrap: anywhere; }
       table { width: 100%; border-collapse: collapse; }
-      th, td { padding: 11px 8px; border-bottom: 1px solid #d8e2e3; text-align: left; }
-      th { color: #5c7379; font-size: 9pt; text-transform: uppercase; letter-spacing: .05em; }
-      th:not(:first-child), td:not(:first-child) { text-align: right; }
+      th, td { padding: 10px 8px; border-bottom: 1px solid #c3cdd6; text-align: left; vertical-align: top; }
+      th {
+        padding-top: 8px;
+        padding-bottom: 8px;
+        border-bottom: 1.5px solid #0f1b26;
+        color: #4a5967;
+        font-size: 9pt;
+        font-weight: 500;
+      }
+      th:not(:first-child), td:not(:first-child) {
+        text-align: right;
+        white-space: nowrap;
+        font-family: 'IBM Plex Mono', 'Courier New', Courier, monospace;
+        font-variant-numeric: tabular-nums;
+        font-weight: 500;
+      }
+      th:not(:first-child) { font-family: 'IBM Plex Sans', Arial, Helvetica, sans-serif; }
+      tr { break-inside: avoid; }
       .total {
         display: flex;
         justify-content: space-between;
+        align-items: baseline;
         gap: 16px;
-        margin-top: 22px;
-        padding: 18px 0;
-        border-top: 2px solid #17636d;
-        font-size: 16pt;
-        font-weight: 700;
+        margin-top: 20px;
+        padding: 14px 8px 0;
+        border-top: 3px solid #1f6fc4;
+        color: #0a141c;
+        font-size: 15pt;
+        font-weight: 500;
+        break-inside: avoid;
       }
-      .note { margin-top: 18px; color: #5c7379; font-size: 9pt; }
+      .total span:last-child {
+        font-family: 'IBM Plex Mono', 'Courier New', Courier, monospace;
+        font-variant-numeric: tabular-nums;
+      }
+      .note { margin: 16px 0 0; color: #4a5967; font-size: 9pt; }
       @media print { body { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
     </style>
   </head>
   <body>
     <main>
-      <div class="brand">CLEARPANE</div>
+      <div class="bar">${escapeHtml(quoteHeading(contactDetails))}</div>
       <h1>Window cleaning quote</h1>
       <section class="details" aria-label="Quote details">
         <div><p class="detail-label">Address</p><p class="detail-value">${escapeHtml(address)}</p></div>

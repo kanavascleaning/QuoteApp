@@ -106,8 +106,8 @@ production release signature.
 ## What differs from the browser version
 
 - The APK works offline for quotes and prices because the app and its data are
-  local. Google Fonts may not load without internet, so the system falls back
-  to its local sans-serif font.
+  local. The IBM Plex fonts are bundled with the app, so text looks the same
+  without internet.
 - APK data is stored privately on that phone and is not shared with the browser
   version. Installing an update over the existing app keeps its data;
   uninstalling the app clears its local data.

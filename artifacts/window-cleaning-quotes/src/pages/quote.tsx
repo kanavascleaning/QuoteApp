@@ -1,7 +1,7 @@
-import { ArrowLeft, Check, CircleAlert, MapPin, Minus, Plus, ReceiptText } from 'lucide-react';
+import { ArrowLeft, Check, CircleAlert, Minus, Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useParams } from 'wouter';
-import { AppHeader, AppShell } from '@/components/app-shell';
+import { AppShell } from '@/components/app-shell';
 import {
   loadLastUsedPriceListId,
   loadPriceLists,
@@ -151,9 +151,7 @@ export default function QuotePage() {
     return (
       <AppShell>
         <div className="page-wrap">
-          <AppHeader />
           <section className="empty-state" aria-labelledby="missing-edit-title">
-            <p className="eyebrow">Clearpane / archive</p>
             <h1 className="page-heading" id="missing-edit-title">Quote not found.</h1>
             <p className="page-intro">This saved quote may have been removed from this device.</p>
             <Link href="/" className="save-button empty-state-action" data-testid="link-missing-edit-home">
@@ -170,7 +168,6 @@ export default function QuotePage() {
     return (
       <AppShell>
         <div className="page-wrap">
-          <AppHeader />
           <div className="skeleton-card quote-skeleton" aria-label="Loading prices" data-testid="loading-quote" />
         </div>
       </AppShell>
@@ -180,31 +177,25 @@ export default function QuotePage() {
   return (
     <AppShell>
       <div className="page-wrap quote-page">
-        <AppHeader />
-
         <Link href="/" className="quote-back-link" data-testid="link-quote-back">
-          <ArrowLeft size={17} aria-hidden="true" />
-          <span>Back to home</span>
+          <ArrowLeft size={18} aria-hidden="true" />
+          <span>Quotes</span>
         </Link>
 
         <section aria-labelledby="quote-title">
-          <p className="eyebrow">{isEditing ? 'Clearpane / edit quote' : 'Clearpane / 02'}</p>
           <h1 className="page-heading" id="quote-title">
-            {isEditing ? 'Adjust the quote.' : 'Make a quote.'}
+            {isEditing ? 'Edit quote' : 'New quote'}
           </h1>
-          <p className="page-intro">
-            {isEditing
-              ? 'Update the count or address, then save this quote again.'
-              : 'Count what is in front of you. The total follows as you go.'}
-          </p>
+          <p className="page-intro">Count each type. The total updates as you go.</p>
         </section>
 
         <div className="quote-form">
-          <div className="quote-price-list-card">
-            <label className="quote-field-label" htmlFor="quote-price-list">
-              <ReceiptText size={16} aria-hidden="true" />
-              Price list
-            </label>
+          <div className="field">
+            <div className="field-label-row">
+              <label className="field-label" htmlFor="quote-price-list">
+                Price list
+              </label>
+            </div>
             <select
               className="price-list-select"
               id="quote-price-list"
@@ -230,11 +221,13 @@ export default function QuotePage() {
             )}
           </div>
 
-          <div className="quote-address-card">
-            <label className="quote-field-label" htmlFor="quote-address">
-              <MapPin size={16} aria-hidden="true" />
-              Address <span>(optional)</span>
-            </label>
+          <div className="field">
+            <div className="field-label-row">
+              <label className="field-label" htmlFor="quote-address">
+                Address
+              </label>
+              <span className="field-optional">Optional</span>
+            </div>
             <input
               className="quote-address-input"
               id="quote-address"
@@ -257,20 +250,22 @@ export default function QuotePage() {
             />
           </div>
 
-          <div className="quote-section-heading">
-            <div>
-              <p className="section-label">Count items</p>
-              <p className="quote-section-copy">Tap plus as you count each type.</p>
-            </div>
-            <ReceiptText size={21} aria-hidden="true" />
-          </div>
+          <p className="list-label items-label">Items</p>
 
           <div className="quote-items" aria-label="Quote line items">
             {lines.map((line) => (
               <article className="quote-item" key={line.key} data-testid={`row-quote-item-${line.key}`}>
                 <div className="quote-item-info">
                   <h2 className="quote-item-label">{line.label}</h2>
-                  <p className="quote-item-hint">{line.hint}</p>
+                  <p className="quote-item-hint">
+                    {line.hint}
+                    {line.unitPrice !== null && (
+                      <>
+                        {' · '}
+                        <span className="mono">{pounds(line.unitPrice)}</span>
+                      </>
+                    )}
+                  </p>
                   {!line.isPriced && (
                     <p className="quote-unpriced" data-testid={`status-unpriced-${line.key}`}>
                       <CircleAlert size={14} aria-hidden="true" />
@@ -312,41 +307,35 @@ export default function QuotePage() {
             ))}
           </div>
 
-          <div className="quote-total-card" aria-label="Quote total">
-            <div>
-              <p className="quote-total-label">Estimated total</p>
-              <p className="quote-total-note">
-                {unpricedItems.length > 0
-                  ? `${unpricedItems.length} item${unpricedItems.length === 1 ? '' : 's'} need${unpricedItems.length === 1 ? 's' : ''} a price`
-                  : 'Based on your current rate card'}
-              </p>
-            </div>
-            <strong className="quote-total-value" data-testid="text-quote-total">
-              {pounds(total)}
-            </strong>
-          </div>
-
           {unpricedItems.length > 0 && (
             <p className="quote-warning" role="status" data-testid="status-quote-warning">
               <CircleAlert size={16} aria-hidden="true" />
               {unpricedItems.map((line) => line.label).join(', ')} {unpricedItems.length === 1 ? 'is' : 'are'} not priced. Update Settings before giving a final total.
             </p>
           )}
+        </div>
+      </div>
 
-          <div className="save-zone quote-save-zone">
-            <button
-              className="save-button"
-              type="button"
-              onClick={saveCurrentQuote}
-              data-testid="button-save-quote"
-            >
-              <Check size={17} aria-hidden="true" />
-              {isEditing ? 'Update quote' : 'Save quote'}
-            </button>
-            <p className={`save-feedback ${saveMessage ? 'is-success' : ''}`} aria-live="polite" data-testid="status-save-quote">
-              {saveMessage || 'Saved quotes keep these prices, even after Settings changes.'}
-            </p>
+      <div className="quote-dock" aria-label="Quote total">
+        <div className="quote-dock-inner">
+          <div className="quote-dock-total">
+            <span className="quote-dock-label">Total</span>
+            <strong className="quote-dock-value" data-testid="text-quote-total">
+              {pounds(total)}
+            </strong>
           </div>
+          <button
+            className="save-button"
+            type="button"
+            onClick={saveCurrentQuote}
+            data-testid="button-save-quote"
+          >
+            <Check size={18} aria-hidden="true" />
+            {isEditing ? 'Update quote' : 'Save quote'}
+          </button>
+          <p className="dock-message" aria-live="polite" data-testid="status-save-quote">
+            {saveMessage}
+          </p>
         </div>
       </div>
     </AppShell>

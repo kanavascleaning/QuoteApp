@@ -72,8 +72,8 @@ the APK separately if it is used; its storage is not the Chrome PWA's storage.
    appears. Update and confirm the price lists and quote remain.
 5. After a successful online load, turn on Airplane Mode or disable networking.
    Launch the app again, open Settings and the saved quote, and confirm the
-   cached app shell and local data are available. Check that remote fonts may
-   fall back to the device font while offline.
+   cached app shell and local data are available. Check that the text still
+   uses IBM Plex, which is bundled with the app.
 6. Restore networking and confirm the app reconnects and can receive a later
    web update without deleting saved data.
 

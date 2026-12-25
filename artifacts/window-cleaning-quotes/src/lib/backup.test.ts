@@ -130,6 +130,46 @@ describe('portable saved-data backups', () => {
     );
   });
 
+  it('accepts a backup file made by the version before the CleanerPane redesign', () => {
+    // Shape and format identifier exactly as the old "Clearpane" app wrote them.
+    const oldBackupFile = JSON.stringify({
+      format: 'clearpane-window-cleaning-backup',
+      version: 1,
+      createdAt: '2026-12-01T10:00:00.000Z',
+      quotes: [
+        {
+          id: 'old-quote-1',
+          address: '3 Old Road',
+          priceListId: 'old-list',
+          priceListName: 'Old rates',
+          createdAt: '2026-11-30T09:00:00.000Z',
+          total: 7,
+          lineItems: lineItems.map((line) => ({ ...line })),
+        },
+      ],
+      priceLists: [{ id: 'old-list', name: 'Old rates', prices }],
+      businessContact: { businessName: 'Clearpane Window Cleaning', phone: '', email: '', website: '', other: '' },
+      lastUsedPriceListId: 'old-list',
+    });
+
+    const parsed = parseBackupFile(oldBackupFile);
+    assert.equal(parsed.quotes[0].address, '3 Old Road');
+    assert.equal(parsed.priceLists[0].name, 'Old rates');
+
+    restoreBackup(parsed);
+    assert.equal(loadQuotes()[0].id, 'old-quote-1');
+    assert.equal(loadPriceLists()[0].id, 'old-list');
+    assert.equal(loadBusinessContactDetails().businessName, 'Clearpane Window Cleaning');
+    assert.equal(loadLastUsedPriceListId(), 'old-list');
+  });
+
+  it('shows the CleanerPane Quoting wording for files that are not backups', () => {
+    assert.throws(
+      () => parseBackupFile(JSON.stringify({ format: 'something-else', version: 1 })),
+      /^Error: This file is not a CleanerPane Quoting backup\.$/,
+    );
+  });
+
   it('rejects malformed records and duplicate saved IDs', () => {
     const backup = createBackup();
     const badQuote = { ...backup, quotes: [{ ...backup.quotes[0], total: -1 }] };

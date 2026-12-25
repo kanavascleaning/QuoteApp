@@ -54,7 +54,7 @@ export function validateBackup(value: unknown): PortableBackup {
     throw new Error('This file does not contain a backup object.');
   }
   if (value.format !== BACKUP_FORMAT) {
-    throw new Error('This file is not a Clearpane window-cleaning backup.');
+    throw new Error('This file is not a CleanerPane Quoting backup.');
   }
   if (value.version !== BACKUP_VERSION) {
     throw new Error('This backup version is not supported by this app.');
