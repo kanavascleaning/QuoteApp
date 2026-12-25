@@ -10,6 +10,7 @@
     "serve": "vite preview --config vite.config.ts --host 0.0.0.0",
     "test": "tsx --test src/lib/quotes.test.ts src/lib/backup.test.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "icons": "node scripts/generate-icons.mjs",
     "android:sync": "node scripts/android-sync.mjs",
     "android:build": "node scripts/android-build.mjs",
     "android:open": "cap open android",
@@ -71,6 +72,7 @@
     "react-icons": "^5.4.0",
     "react-resizable-panels": "^2.1.7",
     "recharts": "^2.15.2",
+    "sharp": "^0.35.6",
     "sonner": "^2.0.7",
     "tailwind-merge": "catalog:",
     "tailwindcss": "catalog:",
@@ -84,6 +86,8 @@
   "dependencies": {
     "@capacitor/android": "^8.5.2",
     "@capacitor/cli": "^8.5.2",
-    "@capacitor/core": "^8.5.2"
+    "@capacitor/core": "^8.5.2",
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@fontsource/ibm-plex-sans": "^5.3.0"
   }
 }

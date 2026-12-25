@@ -1,13 +1,13 @@
 {
-  "name": "Window Cleaning Quotes",
-  "short_name": "Window Quotes",
+  "name": "CleanerPane Quoting",
+  "short_name": "CleanerPane",
   "description": "A quick, offline-friendly price list for window cleaning quotes.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f4ed",
-  "theme_color": "#237681",
+  "background_color": "#E7ECF0",
+  "theme_color": "#0F1B26",
   "icons": [
     {
       "src": "icons/icon-192.png",

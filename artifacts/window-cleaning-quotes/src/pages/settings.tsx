@@ -1,15 +1,17 @@
 import {
+  ArchiveRestore,
   Check,
-  ContactRound,
+  ChevronRight,
   Download,
-  FileJson,
-  ListPlus,
   LoaderCircle,
+  Plus,
+  Save,
   Settings2,
   Trash2,
+  X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { AppHeader, AppShell } from '@/components/app-shell';
+import { AppShell } from '@/components/app-shell';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -158,7 +160,7 @@ export default function SettingsPage() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `clearpane-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      link.download = `cleanerpane-backup-${new Date().toISOString().slice(0, 10)}.json`;
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -245,7 +247,6 @@ export default function SettingsPage() {
     return (
       <AppShell>
         <div className="page-wrap">
-          <AppHeader />
           <div className="skeleton-card" aria-label="Loading price lists" data-testid="loading-price-lists" />
         </div>
       </AppShell>
@@ -258,39 +259,13 @@ export default function SettingsPage() {
   return (
     <AppShell>
       <div className="page-wrap">
-        <AppHeader />
         <section aria-labelledby="settings-title">
-          <div className="settings-heading">
-            <div>
-              <p className="eyebrow">Your rate cards</p>
-              <h1 className="page-heading" id="settings-title">Price by area.</h1>
-            </div>
-            <span className="settings-heading-icon" aria-hidden="true">
-              <Settings2 size={22} />
-            </span>
-          </div>
-          <p className="page-intro">
-            Keep a separate rate card for each area you work in. Quotes keep
-            the prices used at the time they were saved.
-          </p>
+          <h1 className="page-heading" id="settings-title">Settings</h1>
+          <p className="page-intro">Price lists, contact details, and backup.</p>
         </section>
 
-        <section className="price-lists-section" aria-labelledby="price-lists-title">
-          <div className="list-section-heading">
-            <div>
-              <p className="section-label" id="price-lists-title">Price lists</p>
-              <p className="saved-quotes-copy">Choose a list to edit it.</p>
-            </div>
-            <button
-              className="small-action-button"
-              type="button"
-              onClick={startCreating}
-              data-testid="button-new-price-list"
-            >
-              <ListPlus size={16} aria-hidden="true" />
-              New list
-            </button>
-          </div>
+        <section className="settings-section" aria-labelledby="price-lists-title">
+          <h2 className="section-heading" id="price-lists-title">Price lists</h2>
 
           <div className="price-list-cards" aria-label="Price lists">
             {priceLists.map((list) => (
@@ -299,32 +274,42 @@ export default function SettingsPage() {
                 type="button"
                 key={list.id}
                 onClick={() => selectList(list.id)}
+                aria-pressed={!isCreating && selectedListId === list.id}
                 data-testid={`button-price-list-${list.id}`}
               >
                 <span className="price-list-card-copy">
                   <strong>{list.name}</strong>
                   <span>{priceSummary(list.prices)}</span>
                 </span>
-                <span className="price-list-card-mark" aria-hidden="true">
-                  {selectedListId === list.id && !isCreating ? <Check size={16} /> : <span />}
-                </span>
+                <ChevronRight className="price-list-chevron" size={20} aria-hidden="true" />
               </button>
             ))}
           </div>
+
+          <button
+            className="secondary-button new-list-button"
+            type="button"
+            onClick={startCreating}
+            data-testid="button-new-price-list"
+          >
+            <Plus size={18} aria-hidden="true" />
+            New price list
+          </button>
         </section>
 
-        <section className="price-editor-section" aria-labelledby="price-editor-title">
-          <div className="editor-heading">
+        <section className="settings-section" aria-labelledby="price-editor-title">
+          <div className="section-heading-row">
             <div>
-              <p className="section-label" id="price-editor-title">
-                {isCreating ? 'New price list' : 'Edit price list'}
-              </p>
-              <p className="saved-quotes-copy">
+              <h2 className="section-heading" id="price-editor-title">
+                {isCreating ? 'New price list' : `Editing: ${selectedList?.name ?? ''}`}
+              </h2>
+              <p className="section-help">
                 {isCreating ? 'Start with blank prices for a new area.' : 'Changes only affect this list.'}
               </p>
             </div>
             {isCreating && (
               <button className="text-button" type="button" onClick={cancelCreating} data-testid="button-cancel-new-price-list">
+                <X size={18} aria-hidden="true" />
                 Cancel
               </button>
             )}
@@ -340,59 +325,61 @@ export default function SettingsPage() {
             </div>
           )}
 
-          <form noValidate onSubmit={handleSave} data-testid="form-prices">
-            <div className="settings-card">
-              <div className="price-list-name-row">
-                <label className="price-label" htmlFor="price-list-name">List name</label>
-                <input
-                  className="price-list-name-input"
-                  id="price-list-name"
-                  type="text"
-                  value={draftName}
-                  onChange={(event) => {
-                    setDraftName(event.target.value);
-                    setSaveState('idle');
-                    setValidationMessage('');
-                  }}
-                  placeholder="e.g. Pontypridd"
-                  autoComplete="off"
-                  enterKeyHint="next"
-                  data-testid="input-price-list-name"
-                />
+          <form className="settings-form" noValidate onSubmit={handleSave} data-testid="form-prices">
+            <div className="field">
+              <div className="field-label-row">
+                <label className="field-label" htmlFor="price-list-name">List name</label>
               </div>
-
-              {QUOTE_ITEMS.map((field) => (
-                <div className="price-row" key={field.key}>
-                  <label className="price-label" htmlFor={`price-${field.key}`}>{field.label}</label>
-                  <div className="currency-input">
-                    <span className="currency-symbol" aria-hidden="true">£</span>
-                    <input
-                      className="price-input"
-                      id={`price-${field.key}`}
-                      inputMode="decimal"
-                      min="0"
-                      step="0.01"
-                      onChange={(event) => updatePrice(field.key, event.target.value)}
-                      placeholder="0.00"
-                      type="number"
-                      value={draft[field.key]}
-                      aria-label={`${field.label} price in pounds`}
-                      aria-describedby={`price-hint-${field.key}`}
-                      aria-invalid={isInvalidPriceInput(draft[field.key])}
-                      enterKeyHint="done"
-                      onFocus={(event) => {
-                        const input = event.currentTarget;
-                        window.requestAnimationFrame(() => {
-                          input.scrollIntoView({ block: 'center', behavior: 'smooth' });
-                        });
-                      }}
-                      data-testid={`input-price-${field.key}`}
-                    />
-                  </div>
-                  <span className="price-hint" id={`price-hint-${field.key}`}>{field.hint}</span>
-                </div>
-              ))}
+              <input
+                className="price-list-name-input"
+                id="price-list-name"
+                type="text"
+                value={draftName}
+                onChange={(event) => {
+                  setDraftName(event.target.value);
+                  setSaveState('idle');
+                  setValidationMessage('');
+                }}
+                placeholder="e.g. Pontypridd"
+                autoComplete="off"
+                enterKeyHint="next"
+                data-testid="input-price-list-name"
+              />
             </div>
+
+            {QUOTE_ITEMS.map((field) => (
+              <div className="field" key={field.key}>
+                <div className="field-label-row">
+                  <label className="field-label" htmlFor={`price-${field.key}`}>{field.label}</label>
+                  <span className="field-optional" id={`price-hint-${field.key}`}>{field.hint}</span>
+                </div>
+                <div className="currency-input">
+                  <span className="currency-symbol" aria-hidden="true">£</span>
+                  <input
+                    className="price-input"
+                    id={`price-${field.key}`}
+                    inputMode="decimal"
+                    min="0"
+                    step="0.01"
+                    onChange={(event) => updatePrice(field.key, event.target.value)}
+                    placeholder="0.00"
+                    type="number"
+                    value={draft[field.key]}
+                    aria-label={`${field.label} price in pounds`}
+                    aria-describedby={`price-hint-${field.key}`}
+                    aria-invalid={isInvalidPriceInput(draft[field.key])}
+                    enterKeyHint="done"
+                    onFocus={(event) => {
+                      const input = event.currentTarget;
+                      window.requestAnimationFrame(() => {
+                        input.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                      });
+                    }}
+                    data-testid={`input-price-${field.key}`}
+                  />
+                </div>
+              </div>
+            ))}
 
             <div className="save-zone">
               <button
@@ -403,16 +390,19 @@ export default function SettingsPage() {
               >
                 {saveState === 'saving' ? (
                   <>
-                    <LoaderCircle size={17} className="animate-spin" aria-hidden="true" />
+                    <LoaderCircle size={18} className="animate-spin" aria-hidden="true" />
                     Saving list
                   </>
                 ) : saveState === 'saved' ? (
                   <>
-                    <Check size={17} aria-hidden="true" />
+                    <Check size={18} aria-hidden="true" />
                     List saved
                   </>
                 ) : (
-                  'Save price list'
+                  <>
+                    <Save size={18} aria-hidden="true" />
+                    Save price list
+                  </>
                 )}
               </button>
               {validationMessage && (
@@ -433,113 +423,115 @@ export default function SettingsPage() {
                   <p>Delete “{selectedList.name}”? This cannot be undone.</p>
                   <div className="delete-confirmation-actions">
                     <button className="secondary-button" type="button" onClick={() => setDeleteConfirmationId(null)} data-testid="button-cancel-delete-price-list">
+                      <X size={18} aria-hidden="true" />
                       Keep list
                     </button>
                     <button className="danger-button danger-button-solid" type="button" onClick={confirmDelete} data-testid="button-confirm-delete-price-list">
-                      <Trash2 size={16} aria-hidden="true" />
+                      <Trash2 size={18} aria-hidden="true" />
                       Delete
                     </button>
                   </div>
                 </div>
               ) : (
                 <button className="danger-button" type="button" onClick={requestDelete} data-testid="button-delete-price-list">
-                  <Trash2 size={16} aria-hidden="true" />
-                  Delete this price list
+                  <Trash2 size={18} aria-hidden="true" />
+                  Delete this list
                 </button>
               )}
             </div>
           )}
         </section>
 
-        <section className="business-contact-section" aria-labelledby="business-contact-title">
-          <div className="settings-heading">
-            <div>
-              <p className="eyebrow">Customer-ready quotes</p>
-              <h2 className="page-heading" id="business-contact-title">Business contact.</h2>
-            </div>
-            <span className="settings-heading-icon" aria-hidden="true">
-              <ContactRound size={22} />
-            </span>
-          </div>
-          <p className="page-intro">
-            Add the details customers can use to reach you. They appear on PDF and copied quote summaries.
-          </p>
+        <section className="settings-section" aria-labelledby="business-contact-title">
+          <h2 className="section-heading" id="business-contact-title">Business contact</h2>
+          <p className="section-help">Shown on PDF and copied quote summaries.</p>
 
-          <form onSubmit={handleSaveBusinessContact} data-testid="form-business-contact">
-            <div className="settings-card business-contact-card">
-              <div className="contact-field">
-                <label className="price-label" htmlFor="business-contact-name">Business name</label>
-                <input
-                  className="price-list-name-input"
-                  id="business-contact-name"
-                  type="text"
-                  autoComplete="organization"
-                  value={businessContact.businessName}
-                  onChange={(event) => updateBusinessContact('businessName', event.target.value)}
-                  placeholder="e.g. Clearpane Window Cleaning"
-                  data-testid="input-business-name"
-                />
+          <form className="settings-form" onSubmit={handleSaveBusinessContact} data-testid="form-business-contact">
+            <div className="field">
+              <div className="field-label-row">
+                <label className="field-label" htmlFor="business-contact-name">Business name</label>
               </div>
-              <div className="contact-field">
-                <label className="price-label" htmlFor="business-contact-phone">Phone</label>
-                <input
-                  className="price-list-name-input"
-                  id="business-contact-phone"
-                  type="tel"
-                  autoComplete="tel"
-                  value={businessContact.phone}
-                  onChange={(event) => updateBusinessContact('phone', event.target.value)}
-                  placeholder="Your business phone number"
-                  data-testid="input-business-phone"
-                />
-              </div>
-              <div className="contact-field">
-                <label className="price-label" htmlFor="business-contact-email">Email</label>
-                <input
-                  className="price-list-name-input"
-                  id="business-contact-email"
-                  type="email"
-                  autoComplete="email"
-                  value={businessContact.email}
-                  onChange={(event) => updateBusinessContact('email', event.target.value)}
-                  placeholder="you@example.com"
-                  data-testid="input-business-email"
-                />
-              </div>
-              <div className="contact-field">
-                <label className="price-label" htmlFor="business-contact-website">Website</label>
-                <input
-                  className="price-list-name-input"
-                  id="business-contact-website"
-                  type="text"
-                  autoComplete="url"
-                  value={businessContact.website}
-                  onChange={(event) => updateBusinessContact('website', event.target.value)}
-                  placeholder="yourwebsite.co.uk"
-                  data-testid="input-business-website"
-                />
-              </div>
-              <div className="contact-field">
-                <label className="price-label" htmlFor="business-contact-other">Other contact details</label>
-                <textarea
-                  className="price-list-name-input business-contact-other"
-                  id="business-contact-other"
-                  value={businessContact.other}
-                  onChange={(event) => updateBusinessContact('other', event.target.value)}
-                  placeholder="Add another way for customers to reach you"
-                  data-testid="input-business-other"
-                />
-              </div>
+              <input
+                className="price-list-name-input"
+                id="business-contact-name"
+                type="text"
+                autoComplete="organization"
+                value={businessContact.businessName}
+                onChange={(event) => updateBusinessContact('businessName', event.target.value)}
+                placeholder="e.g. Your Business Name"
+                data-testid="input-business-name"
+              />
             </div>
-            <div className="save-zone contact-save-zone">
+            <div className="field">
+              <div className="field-label-row">
+                <label className="field-label" htmlFor="business-contact-phone">Phone</label>
+              </div>
+              <input
+                className="price-list-name-input"
+                id="business-contact-phone"
+                type="tel"
+                autoComplete="tel"
+                value={businessContact.phone}
+                onChange={(event) => updateBusinessContact('phone', event.target.value)}
+                placeholder="Your business phone number"
+                data-testid="input-business-phone"
+              />
+            </div>
+            <div className="field">
+              <div className="field-label-row">
+                <label className="field-label" htmlFor="business-contact-email">Email</label>
+              </div>
+              <input
+                className="price-list-name-input"
+                id="business-contact-email"
+                type="email"
+                autoComplete="email"
+                value={businessContact.email}
+                onChange={(event) => updateBusinessContact('email', event.target.value)}
+                placeholder="you@example.com"
+                data-testid="input-business-email"
+              />
+            </div>
+            <div className="field">
+              <div className="field-label-row">
+                <label className="field-label" htmlFor="business-contact-website">Website</label>
+              </div>
+              <input
+                className="price-list-name-input"
+                id="business-contact-website"
+                type="text"
+                autoComplete="url"
+                value={businessContact.website}
+                onChange={(event) => updateBusinessContact('website', event.target.value)}
+                placeholder="yourwebsite.co.uk"
+                data-testid="input-business-website"
+              />
+            </div>
+            <div className="field">
+              <div className="field-label-row">
+                <label className="field-label" htmlFor="business-contact-other">Other contact details</label>
+              </div>
+              <textarea
+                className="price-list-name-input business-contact-other"
+                id="business-contact-other"
+                value={businessContact.other}
+                onChange={(event) => updateBusinessContact('other', event.target.value)}
+                placeholder="Add another way for customers to reach you"
+                data-testid="input-business-other"
+              />
+            </div>
+            <div className="save-zone">
               <button className="save-button" type="submit" data-testid="button-save-business-contact">
                 {contactSaveState === 'saved' ? (
                   <>
-                    <Check size={17} aria-hidden="true" />
+                    <Check size={18} aria-hidden="true" />
                     Contact details saved
                   </>
                 ) : (
-                  'Save contact details'
+                  <>
+                    <Save size={18} aria-hidden="true" />
+                    Save contact details
+                  </>
                 )}
               </button>
               <p className={`save-feedback ${contactSaveState === 'saved' ? 'is-success' : ''}`} aria-live="polite" data-testid="status-business-contact">
@@ -551,84 +543,77 @@ export default function SettingsPage() {
           </form>
         </section>
 
-        <section className="app-version-section" aria-labelledby="app-version-title">
-          <p className="section-label" id="app-version-title">App version</p>
-          <div className="settings-card app-version-card">
-            <strong>{import.meta.env.VITE_APP_BUILD_VERSION}</strong>
+        <section className="settings-section" aria-labelledby="app-version-title">
+          <h2 className="section-heading" id="app-version-title">App version</h2>
+          <div className="info-row">
+            <strong className="mono">{import.meta.env.VITE_APP_BUILD_VERSION}</strong>
             <span>Build shared by the web app and Android APK.</span>
           </div>
         </section>
 
-        <section className="data-backup-section" aria-labelledby="data-backup-title">
-          <div className="settings-heading">
-            <div>
-              <p className="eyebrow">Moving devices</p>
-              <h2 className="page-heading" id="data-backup-title">Backup your data.</h2>
-            </div>
-            <span className="settings-heading-icon" aria-hidden="true">
-              <FileJson size={22} />
-            </span>
-          </div>
-          <p className="page-intro">
+        <section className="settings-section" aria-labelledby="data-backup-title">
+          <h2 className="section-heading" id="data-backup-title">Backup</h2>
+          <p className="section-help">
             Save your quotes, price lists, and business contact details in a file you can restore on another device.
             Backup files may include customer addresses, so store them somewhere private.
           </p>
 
-          <div className="settings-card backup-card">
-            <div className="backup-action-row">
-              <div className="backup-action-copy">
-                <strong>Export a backup</strong>
-                <span>Download a copy of your saved information.</span>
-              </div>
-              <button
-                className="small-action-button"
-                type="button"
-                onClick={handleExportBackup}
-                data-testid="button-export-backup"
-              >
-                <Download size={16} aria-hidden="true" />
-                Download backup
-              </button>
+          <div className="info-row backup-action-row">
+            <div className="backup-action-copy">
+              <strong>Export a backup</strong>
+              <span>Download a copy of your saved information.</span>
             </div>
+            <button
+              className="secondary-button backup-download"
+              type="button"
+              onClick={handleExportBackup}
+              data-testid="button-export-backup"
+            >
+              <Download size={18} aria-hidden="true" />
+              Download backup
+            </button>
+          </div>
 
-            <div className="backup-file-field">
-              <label className="price-label" htmlFor="backup-file">Restore from a backup file</label>
-              <input
-                className="price-list-name-input"
-                id="backup-file"
-                type="file"
-                accept=".json,application/json"
-                onChange={handleBackupFileChange}
-                data-testid="input-backup-file"
-              />
-              {selectedBackup && (
-                <div className="backup-preview" role="status" data-testid="status-backup-preview">
-                  <strong>Backup checked</strong>
-                  <span>
-                    {selectedBackup.quotes.length} {selectedBackup.quotes.length === 1 ? 'quote' : 'quotes'},
-                    {' '}{selectedBackup.priceLists.length} {selectedBackup.priceLists.length === 1 ? 'price list' : 'price lists'},
-                    {' '}· Created {new Date(selectedBackup.createdAt).toLocaleDateString('en-GB')}
-                  </span>
-                  <button
-                    className="save-button"
-                    type="button"
-                    onClick={() => setIsConfirmingBackupRestore(true)}
-                    data-testid="button-restore-backup"
-                  >
-                    Restore backup
-                  </button>
-                </div>
-              )}
-              {backupStatus && (
-                <p
-                  className={`backup-status ${backupStatus.kind === 'error' ? 'is-error' : 'is-success'}`}
-                  role={backupStatus.kind === 'error' ? 'alert' : 'status'}
-                  data-testid="status-backup"
-                >
-                  {backupStatus.message}
-                </p>
-              )}
+          <div className="field backup-restore">
+            <div className="field-label-row">
+              <label className="field-label" htmlFor="backup-file">Restore from a backup file</label>
             </div>
+            <input
+              className="price-list-name-input"
+              id="backup-file"
+              type="file"
+              accept=".json,application/json"
+              onChange={handleBackupFileChange}
+              data-testid="input-backup-file"
+            />
+            {selectedBackup && (
+              <div className="backup-preview" role="status" data-testid="status-backup-preview">
+                <strong>Backup checked</strong>
+                <span>
+                  {selectedBackup.quotes.length} {selectedBackup.quotes.length === 1 ? 'quote' : 'quotes'},
+                  {' '}{selectedBackup.priceLists.length} {selectedBackup.priceLists.length === 1 ? 'price list' : 'price lists'},
+                  {' '}· Created {new Date(selectedBackup.createdAt).toLocaleDateString('en-GB')}
+                </span>
+                <button
+                  className="save-button"
+                  type="button"
+                  onClick={() => setIsConfirmingBackupRestore(true)}
+                  data-testid="button-restore-backup"
+                >
+                  <ArchiveRestore size={18} aria-hidden="true" />
+                  Restore backup
+                </button>
+              </div>
+            )}
+            {backupStatus && (
+              <p
+                className={`backup-status ${backupStatus.kind === 'error' ? 'is-error' : 'is-success'}`}
+                role={backupStatus.kind === 'error' ? 'alert' : 'status'}
+                data-testid="status-backup"
+              >
+                {backupStatus.message}
+              </p>
+            )}
           </div>
         </section>
 
@@ -643,12 +628,16 @@ export default function SettingsPage() {
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogCancel className="secondary-button">
+                <X size={18} aria-hidden="true" />
+                Cancel
+              </AlertDialogCancel>
               <AlertDialogAction
                 className="danger-button danger-button-solid"
                 onClick={handleRestoreBackup}
                 data-testid="button-confirm-restore-backup"
               >
+                <ArchiveRestore size={18} aria-hidden="true" />
                 Replace saved data
               </AlertDialogAction>
             </AlertDialogFooter>

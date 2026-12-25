@@ -129,6 +129,70 @@ describe('saved quote exports', () => {
     assert.ok(!printHtml.includes(`Business: ${unsafeDetails.businessName}`));
   });
 
+  it('uses the business name as the customer-facing heading', () => {
+    const savedQuote = saveHistoricalQuote();
+    const named: BusinessContactDetails = {
+      ...EMPTY_BUSINESS_CONTACT_DETAILS,
+      businessName: '  Kanavas Cleaning  ',
+    };
+
+    const summaryLines = formatQuoteSummary(savedQuote, named).split('\n');
+    const printHtml = buildQuotePrintHtml(savedQuote, named);
+
+    assert.equal(summaryLines[0], 'Kanavas Cleaning');
+    assert.equal(summaryLines[1], 'WINDOW CLEANING QUOTE');
+    assert.match(printHtml, /<div class="bar">Kanavas Cleaning<\/div>/);
+  });
+
+  it('falls back to "CleanerPane Quoting" when no business name is set', () => {
+    const savedQuote = saveHistoricalQuote();
+    const blankNames: BusinessContactDetails[] = [
+      noContactDetails,
+      { ...EMPTY_BUSINESS_CONTACT_DETAILS, businessName: '   ', phone: '01234 567890' },
+    ];
+
+    for (const details of blankNames) {
+      assert.equal(formatQuoteSummary(savedQuote, details).split('\n')[0], 'CleanerPane Quoting');
+      assert.match(
+        buildQuotePrintHtml(savedQuote, details),
+        /<div class="bar">CleanerPane Quoting<\/div>/,
+      );
+    }
+  });
+
+  it('never shows the old brand and escapes the heading in PDF HTML', () => {
+    const savedQuote = saveHistoricalQuote();
+    const unsafe: BusinessContactDetails = {
+      ...EMPTY_BUSINESS_CONTACT_DETAILS,
+      businessName: 'A&B <Window> "Clean"',
+    };
+
+    // Contact fields are user-entered text, so only the brand/heading is checked here.
+    for (const details of [noContactDetails, unsafe]) {
+      assert.ok(!/clearpane/i.test(formatQuoteSummary(savedQuote, { ...details, businessName: '' })));
+      assert.ok(!/clearpane/i.test(buildQuotePrintHtml(savedQuote, { ...details, businessName: '' })));
+    }
+    assert.match(
+      buildQuotePrintHtml(savedQuote, unsafe),
+      /<div class="bar">A&amp;B &lt;Window&gt; &quot;Clean&quot;<\/div>/,
+    );
+  });
+
+  it('embeds the supplied fonts in PDF HTML and always has a system-font fallback', () => {
+    const savedQuote = saveHistoricalQuote();
+    const fontFaceCss = "@font-face{font-family:'IBM Plex Sans';src:url(data:font/woff2;base64,AAAA);}";
+
+    const withFonts = buildQuotePrintHtml(savedQuote, noContactDetails, { fontFaceCss });
+    const withoutFonts = buildQuotePrintHtml(savedQuote, noContactDetails);
+
+    assert.ok(withFonts.includes(fontFaceCss));
+    assert.ok(!withoutFonts.includes('@font-face'));
+    for (const html of [withFonts, withoutFonts]) {
+      assert.match(html, /font-family: 'IBM Plex Sans', Arial, Helvetica, sans-serif;/);
+      assert.match(html, /'IBM Plex Mono', 'Courier New', Courier, monospace/);
+    }
+  });
+
   it('does not rewrite saved quote data when contact details are updated', () => {
     const savedQuote = saveHistoricalQuote();
     const originalSnapshot = structuredClone(savedQuote);

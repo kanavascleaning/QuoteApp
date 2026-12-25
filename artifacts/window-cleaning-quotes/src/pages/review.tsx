@@ -1,7 +1,7 @@
-import { ArrowLeft, CircleAlert, Copy, Edit3, List, MapPin, Printer, ReceiptText, Trash2 } from 'lucide-react';
+import { ArrowLeft, CircleAlert, Copy, Edit3, Printer, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useLocation, useParams } from 'wouter';
-import { AppHeader, AppShell } from '@/components/app-shell';
+import { Link, useLocation, useParams, useSearch } from 'wouter';
+import { AppShell } from '@/components/app-shell';
 import { loadPriceLists, type PriceList } from '@/lib/prices';
 import { QUOTE_ITEMS } from '@/lib/quote-items';
 import { buildQuotePrintHtml, deleteQuote, formatQuoteSummary, getQuote, type SavedQuote } from '@/lib/quotes';
@@ -37,7 +37,8 @@ function copyUsingDocumentCommand(text: string): void {
 
 export default function ReviewPage() {
   const { id } = useParams<{ id: string }>();
-  const [location, setLocation] = useLocation();
+  const [, setLocation] = useLocation();
+  const search = useSearch();
   const [quote, setQuote] = useState<SavedQuote | undefined>(() => (id ? getQuote(id) : undefined));
   const [priceLists, setPriceLists] = useState<PriceList[] | null>(null);
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
@@ -81,19 +82,35 @@ export default function ReviewPage() {
     }
   }
 
-  function printQuote() {
+  async function printQuote() {
     if (!quote) return;
 
     try {
+      // Open the window first so the click still counts as a user action for pop-up blockers.
       const printWindow = window.open('', '_blank');
       if (!printWindow) {
         setExportMessage('Allow pop-ups for this app to print or save the quote as a PDF.');
         return;
       }
 
+      let fontFaceCss = '';
+      try {
+        fontFaceCss = (await import('@/lib/print-fonts')).PRINT_FONT_FACE_CSS;
+      } catch {
+        // Fall back to the system sans-serif if the fonts are unavailable.
+      }
+
       printWindow.document.open();
-      printWindow.document.write(buildQuotePrintHtml(quote));
+      printWindow.document.write(buildQuotePrintHtml(quote, undefined, { fontFaceCss }));
       printWindow.document.close();
+      try {
+        await Promise.race([
+          printWindow.document.fonts?.ready,
+          new Promise((resolve) => window.setTimeout(resolve, 1500)),
+        ]);
+      } catch {
+        // Printing can still go ahead with fallback fonts.
+      }
       window.setTimeout(() => {
         if (printWindow.closed) return;
         try {
@@ -113,9 +130,7 @@ export default function ReviewPage() {
     return (
       <AppShell>
         <div className="page-wrap">
-          <AppHeader />
           <section className="empty-state" aria-labelledby="missing-quote-title">
-            <p className="eyebrow">Clearpane / archive</p>
             <h1 className="page-heading" id="missing-quote-title">Quote not found.</h1>
             <p className="page-intro">This saved quote may have been removed from this device.</p>
             <Link href="/" className="save-button empty-state-action" data-testid="link-missing-quote-home">
@@ -132,117 +147,95 @@ export default function ReviewPage() {
   const priceListName = quote.priceListName ?? 'Saved prices from older quote';
   const priceListStatus = quote.priceListId && !sourcePriceList ? ' — no longer available' : '';
 
+  const savedLines = lines.filter((line) => line.quantity > 0);
+
   return (
     <AppShell>
       <div className="page-wrap quote-page">
-        <AppHeader />
         <Link href="/" className="quote-back-link" data-testid="link-review-back">
-          <ArrowLeft size={17} aria-hidden="true" />
-          <span>Back to home</span>
+          <ArrowLeft size={18} aria-hidden="true" />
+          <span>Quotes</span>
         </Link>
 
         <section aria-labelledby="review-title">
-          <p className="eyebrow">Clearpane / saved quote</p>
-          <h1 className="page-heading" id="review-title">Review the quote.</h1>
-          <p className="page-intro">
-            Saved {formatDate(quote.createdAt)} · prices below are from this quote.
+          <h1 className="page-heading review-title" id="review-title" data-testid="text-review-address">
+            {quote.address || 'Saved quote'}
+          </h1>
+          <p className="review-meta">
+            <span data-testid="text-review-date">{formatDate(quote.createdAt)}</span>
+            <span className="tag" data-testid="text-review-price-list">
+              {priceListName}
+              {priceListStatus}
+            </span>
           </p>
-          {location.includes('saved=') && (
+          {search.includes('saved=') && (
             <p className="review-save-notice" role="status" data-testid="status-review-save">
-              {location.includes('saved=updated') ? 'Quote updated and saved.' : 'Quote saved to this device.'}
+              {search.includes('saved=updated') ? 'Quote updated and saved.' : 'Quote saved to this device.'}
             </p>
           )}
         </section>
 
-        <div className="review-meta-card">
-          <div>
-            <p className="quote-field-label">
-              <MapPin size={16} aria-hidden="true" />
-              Address
-            </p>
-            <p className="review-address" data-testid="text-review-address">
-              {quote.address || 'No address'}
-            </p>
-          </div>
-          <div className="review-meta-details">
-            <div>
-              <p className="quote-field-label">
-                <List size={16} aria-hidden="true" />
-                Price list
-              </p>
-              <p className="review-address" data-testid="text-review-price-list">
-                {priceListName}{priceListStatus}
-              </p>
-            </div>
-            <p className="review-date" data-testid="text-review-date">{formatDate(quote.createdAt)}</p>
-          </div>
-        </div>
+        <p className="list-label items-label">Items</p>
 
-        <div className="quote-section-heading review-section-heading">
-          <div>
-            <p className="section-label">Saved breakdown</p>
-            <p className="quote-section-copy">A read-only snapshot of what was quoted.</p>
+        {savedLines.length === 0 ? (
+          <div className="saved-empty review-no-items">
+            <p className="saved-empty-copy">No items were counted on this quote.</p>
           </div>
-          <ReceiptText size={21} aria-hidden="true" />
-        </div>
-
-        <div className="quote-items" aria-label="Saved quote line items">
-          {lines.map((line) => {
-            const isPriced = line.unitPrice !== null && line.unitPrice > 0;
-            return (
-              <article className="quote-item review-item" key={line.key} data-testid={`row-review-item-${line.key}`}>
-                <div className="quote-item-info">
-                  <h2 className="quote-item-label">{line.label}</h2>
-                  <p className="quote-item-hint">
-                    {line.quantity} {line.quantity === 1 ? 'unit' : 'units'} · {line.unitPrice === null ? 'No unit price saved' : `${pounds(line.unitPrice)} each`}
-                  </p>
-                  {!isPriced && (
-                    <p className="quote-unpriced" data-testid={`status-review-unpriced-${line.key}`}>
-                      <CircleAlert size={14} aria-hidden="true" />
-                      Not priced when saved
+        ) : (
+          <div className="quote-items" aria-label="Saved quote line items">
+            {savedLines.map((line) => {
+              const isPriced = line.unitPrice !== null && line.unitPrice > 0;
+              return (
+                <article className="quote-item review-item" key={line.key} data-testid={`row-review-item-${line.key}`}>
+                  <div className="quote-item-info">
+                    <h2 className="quote-item-label">{line.label}</h2>
+                    <p className="quote-item-hint mono">
+                      {line.quantity} ×{' '}
+                      <span data-testid={`text-review-unit-price-${line.key}`}>
+                        {line.unitPrice === null ? '—' : pounds(line.unitPrice)}
+                      </span>
                     </p>
-                  )}
-                </div>
-                <div className="review-line-total">
-                  <span className="review-unit-price" data-testid={`text-review-unit-price-${line.key}`}>
-                    {line.unitPrice === null ? '—' : pounds(line.unitPrice)}
-                  </span>
-                  <strong className={`quote-subtotal ${!isPriced ? 'is-muted' : ''}`} data-testid={`text-review-subtotal-${line.key}`}>
+                    {!isPriced && (
+                      <p className="quote-unpriced" data-testid={`status-review-unpriced-${line.key}`}>
+                        <CircleAlert size={14} aria-hidden="true" />
+                        Not priced when saved
+                      </p>
+                    )}
+                  </div>
+                  <strong className="review-line-total mono" data-testid={`text-review-subtotal-${line.key}`}>
                     {pounds(line.subtotal)}
                   </strong>
-                </div>
-              </article>
-            );
-          })}
-        </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
 
         <div className="quote-total-card" aria-label="Saved quote total">
-          <div>
-            <p className="quote-total-label">Quoted total</p>
-            <p className="quote-total-note">This total will not change with Settings.</p>
-          </div>
+          <span className="quote-total-label">Quoted total</span>
           <strong className="quote-total-value" data-testid="text-review-total">{pounds(quote.total)}</strong>
         </div>
+        <p className="review-helper">Prices are locked to this quote, even if your price list changes later.</p>
 
         <div className="review-actions">
+          <Link href={`/quote/${quote.id}/edit`} className="save-button" data-testid="link-edit-quote">
+            <Edit3 size={18} aria-hidden="true" />
+            Edit quote
+          </Link>
           <div className="review-export-actions" role="group" aria-label="Share this quote">
-            <button className="save-button" type="button" onClick={printQuote} data-testid="button-export-quote-pdf">
-              <Printer size={17} aria-hidden="true" />
+            <button className="secondary-button" type="button" onClick={printQuote} data-testid="button-export-quote-pdf">
+              <Printer size={18} aria-hidden="true" />
               Print / save PDF
             </button>
             <button className="secondary-button" type="button" onClick={copyQuoteSummary} data-testid="button-copy-quote-summary">
-              <Copy size={17} aria-hidden="true" />
+              <Copy size={18} aria-hidden="true" />
               Copy summary
             </button>
           </div>
           {exportMessage && <p className="review-export-notice" role="status">{exportMessage}</p>}
-          <Link href={`/quote/${quote.id}/edit`} className="save-button" data-testid="link-edit-quote">
-            <Edit3 size={17} aria-hidden="true" />
-            Edit quote
-          </Link>
           {!isConfirmingDelete ? (
             <button className="danger-button" type="button" onClick={() => setIsConfirmingDelete(true)} data-testid="button-delete-quote">
-              <Trash2 size={17} aria-hidden="true" />
+              <Trash2 size={18} aria-hidden="true" />
               Delete quote
             </button>
           ) : (
@@ -250,9 +243,11 @@ export default function ReviewPage() {
               <p>Delete this saved quote? This cannot be undone.</p>
               <div className="delete-confirmation-actions">
                 <button className="secondary-button" type="button" onClick={() => setIsConfirmingDelete(false)} data-testid="button-cancel-delete">
+                  <X size={18} aria-hidden="true" />
                   Keep quote
                 </button>
                 <button className="danger-button danger-button-solid" type="button" onClick={confirmDelete} data-testid="button-confirm-delete">
+                  <Trash2 size={18} aria-hidden="true" />
                   Delete
                 </button>
               </div>
